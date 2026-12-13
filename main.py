@@ -1,15 +1,16 @@
-__version__ = "1.0.0"
+import os
+import threading
 
 from kivy.app import App
 from kivy.lang import Builder
-from kivy.uix.boxlayout import BoxLayout
-from kivy.core.window import Window
+from kivy.clock import Clock
+from brain.controller import JarvisController
 
 KV = '''
 BoxLayout:
     orientation: "vertical"
     padding: 18
-    spacing: 15
+    spacing: 12
 
     canvas.before:
         Color:
@@ -23,63 +24,68 @@ BoxLayout:
         font_size: "30sp"
         bold: True
         color: 0.2, 0.75, 1, 1
-        size_hint_y: 0.12
+        size_hint_y: 0.10
 
     Label:
-        text: "J A R V I S  •  ANDROID EDITION"
-        font_size: "13sp"
+        text: "JARVIS • ANDROID EDITION 🤖"
         color: 0.6, 0.8, 1, 1
-        size_hint_y: 0.06
-
-    Label:
-        text: "🤖"
-        font_size: "90sp"
-        size_hint_y: 0.30
 
     Label:
         id: status
-        text: "السلام علیکم! میں آپ کا معاون ہوں۔"
-        font_size: "17sp"
+        text: "السلام علیکم! میں تیار ہوں۔"
         color: 1, 1, 1, 1
-        size_hint_y: 0.12
+        font_size: "17sp"
 
     TextInput:
         id: message
-        hint_text: "اپنا پیغام لکھیں..."
+        hint_text: "دلشاد، اپنا پیغام لکھیں..."
         multiline: False
-        size_hint_y: 0.09
+        size_hint_y: 0.10
 
     Button:
-        text: "SEND MESSAGE"
-        size_hint_y: 0.10
-        background_color: 0.05, 0.4, 0.85, 1
+        text: "SEND TO JARVIS"
+        size_hint_y: 0.12
         on_release: app.send_message()
 
     Button:
-        text: "🎤  VOICE ASSISTANT"
+        text: "CLEAR"
         size_hint_y: 0.10
-        background_color: 0.05, 0.55, 0.55, 1
-        on_release: app.voice_message()
-
-    Label:
-        text: "DILSHAD AI JARVIS"
-        color: 0.5, 0.65, 0.8, 1
-        size_hint_y: 0.06
+        on_release: app.clear_chat()
 '''
 
 class JarvisApp(App):
+
     def build(self):
         self.title = "DILSHAD AI JARVIS"
-        Window.clearcolor = (0.025, 0.045, 0.11, 1)
+        self.jarvis = JarvisController()
         return Builder.load_string(KV)
 
     def send_message(self):
         msg = self.root.ids.message.text.strip()
-        if msg:
-            self.root.ids.status.text = "آپ: " + msg
-            self.root.ids.message.text = ""
 
-    def voice_message(self):
-        self.root.ids.status.text = "وائس فیچر اگلے مرحلے میں شامل ہوگا۔"
+        if not msg:
+            return
+
+        self.root.ids.message.text = ""
+        self.root.ids.status.text = "JARVIS سوچ رہا ہے..."
+
+        threading.Thread(
+            target=self.get_answer,
+            args=(msg,),
+            daemon=True
+        ).start()
+
+    def get_answer(self, msg):
+        answer = self.jarvis.process(msg)
+
+        Clock.schedule_once(
+            lambda dt: self.show_answer(answer)
+        )
+
+    def show_answer(self, answer):
+        self.root.ids.status.text = answer
+
+    def clear_chat(self):
+        self.root.ids.status.text = "السلام علیکم! میں تیار ہوں۔"
 
 JarvisApp().run()
